@@ -124,8 +124,12 @@ svynls.survey.design2<-function(formula, design, start, weights=NULL, ..., influ
     v0<-summary(fit)$cov.unscaled
     theta<-coef(fit)
     
-    grads<-fit$m$gradient()/sqrt(w)  ## nls scales by sqrt(weights)
-    resids<-fit$m$resid()
+    ## nls multiplies both terms by sqrt(w). At zero weight they
+    ## already vanish and must stay zero in the linearization.
+    scale<-sqrt(w)
+    scale[scale == 0]<-1
+    grads<-fit$m$gradient()/scale
+    resids<-fit$m$resid()/scale
     infl<-resids*grads%*%v0
     v<-svyrecvar(infl*w, design$cluster, design$strata, 
                  design$fpc, postStrata = design$postStrata)
