@@ -13,3 +13,11 @@ for (d in list(dstrat, dclus)) {
   stopifnot(isTRUE(all.equal(coef(m), coef(g), check.attributes = FALSE, tolerance = 1e-6)))
   stopifnot(isTRUE(all.equal(sqrt(diag(vcov(m))), sqrt(diag(vcov(g))), check.attributes = FALSE)))
 }
+
+## Zero prior weights must leave zero influence, without dividing by zero.
+w <- rep(c(0, 1, 2, 3), length.out = nrow(apistrat))
+m <- svynls(fl, dstrat, start = list(a = 800, b = -1), weights = w)
+g <- suppressWarnings(svyglm(api00 ~ ell, dstrat, weights = w))
+stopifnot(all(is.finite(vcov(m))),
+          isTRUE(all.equal(coef(m), coef(g), check.attributes = FALSE, tolerance = 1e-6)),
+          isTRUE(all.equal(vcov(m), vcov(g), check.attributes = FALSE, tolerance = 1e-6)))
