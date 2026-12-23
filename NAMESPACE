@@ -49,7 +49,6 @@ S3method(marginpred, svyglm)
 
 S3method(print,svyciprop)
 S3method(vcov,svyciprop)
-S3method(confint,svyciprop)
 S3method(coef,svyciprop)
 
 
@@ -212,7 +211,6 @@ S3method(logLik,svrepglm)
 
 S3method(extractAIC,svyglm)
 S3method(extractAIC,svrepglm)
-S3method(extractAIC,svyglm)
 S3method(anova,svyglm)
 S3method(AIC,svyglm)
 S3method(BIC,svyglm)
