@@ -578,13 +578,19 @@ dim.twophase<-function(x,...){
 	dim(x$phase1$sample$variables)
 }
 
-na.fail.twophase<-function(object,...){
-	tmp<-na.fail(object$phase1$sample$variables,...)
-	object
+na.fail.twophase<-na.fail.twophase2<-function(object,...){
+  na.fail(model.frame(object),...)
+  object
 }
 
-na.omit.twophase<-function(object,...){
-  tmp<-na.omit(object$phase1$sample$variables,...)
+na.omit.twophase<-na.omit.twophase2<-function(object,...)
+  twophase_na(object,na.omit,...)
+
+na.exclude.twophase<-na.exclude.twophase2<-function(object,...)
+  twophase_na(object,na.exclude,...)
+
+twophase_na<-function(object,action,...){
+  tmp<-action(model.frame(object),...)
   omit<-attr(tmp,"na.action")
   if (length(omit)){
     object<-object[-omit,]
@@ -593,18 +599,6 @@ na.omit.twophase<-function(object,...){
   }
   object
 }
-
-na.exclude.twophase<-function(object,...){
-	tmp<-na.exclude(object$phase1$sample$variables,...)
-	exclude<-attr(tmp,"na.action")
-	if (length(exclude)){
-           object<-object[-exclude,]
-	   object$phase1$sample$variables<-tmp
-	   attr(object,"na.action")<-exclude
-	}
-	object
-}
-
 
 update.twophase<-function(object,...){
 

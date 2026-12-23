@@ -1,0 +1,13 @@
+library(survey)
+dat <- data.frame(id=1:12, take=rep(c(FALSE,TRUE),6), v=1:12)
+dat$v[4] <- NA
+for (method in c("full","simple","approx")) {
+    d <- twophase(list(~id,~id),data=dat,subset=~take,method=method)
+    stopifnot(inherits(try(na.fail(d),silent=TRUE), "try-error"))
+    for (action in list(na.omit, na.exclude)) {
+        clean <- action(d)
+        stopifnot(identical(model.frame(clean)$id,c(2L,6L,8L,10L,12L)),
+                  identical(na.fail(clean),clean),
+                  identical(attr(clean,"na.action"),attr(action(model.frame(d)),"na.action")))
+    }
+}

@@ -606,34 +606,6 @@ dim.twophase2<-function(x,...){
 
 degf.twophase2<-function(design,...) degf(design$phase2)
 
-na.fail.twophase2<-function(object,...){
-	tmp<-na.fail(object$phase1$sample$variables,...)
-	object
-}
-
-na.omit.twophase2<-function(object,...){
-  tmp<-na.omit(object$phase1$sample$variables,...)
-  omit<-attr(tmp,"na.action")
-  if (length(omit)){
-    object<-object[-omit,]
-    object$phase1$sample$variables<-tmp
-    attr(object,"na.action")<-omit
-  }
-  object
-}
-
-na.exclude.twophase2<-function(object,...){
-	tmp<-na.exclude(object$phase1$sample$variables,...)
-	exclude<-attr(tmp,"na.action")
-	if (length(exclude)){
-           object<-object[-exclude,]
-	   object$phase1$sample$variables<-tmp
-	   attr(object,"na.action")<-exclude
-	}
-	object
-}
-
-
 update.twophase2<-function(object,...){
 
   dots<-substitute(list(...))[-1]
