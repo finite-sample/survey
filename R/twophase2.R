@@ -160,14 +160,6 @@ twophase2<-function(id,strata=NULL, probs=NULL, fpc=NULL, pps=NULL,
                 probs=probs[[1]],fpc=fpc[[1]],data=data)
 
     d1$phase1_is_iid<-phase1_nulls && !any(duplicated(d1$cluster[,1]))
-  if(inherits(subset,"formula"))
-    subset<-eval.parent(model.frame(subset,data=data,na.action=na.pass))[[1]]
-
-  if(!is.logical(subset) && sort(unique(subset))==c(0,1))
-      subset<-as.logical(subset)
-
-  if (any(is.na(subset))) stop("missing values in 'subset'")
-  
   d1s<-svydesign(ids=id[[1]],strata=strata[[1]],weights=NULL,
                 probs=probs[[1]],fpc=fpc[[1]],data=data[subset,])
   d1s$prob<-d1$prob[subset]
