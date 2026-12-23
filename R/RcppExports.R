@@ -9,3 +9,7 @@ arma_multistage <- function(Y, samp_unit_ids, strata_ids, strata_samp_sizes, str
     .Call('_survey_arma_multistage', PACKAGE = 'survey', Y, samp_unit_ids, strata_ids, strata_samp_sizes, strata_pop_sizes, singleton_method, use_singleton_method_for_domains, use_only_first_stage, stage)
 }
 
+replicate_sums <- function(x, weights, index, pw, average) {
+    .Call('_survey_replicate_sums', PACKAGE = 'survey', x, weights, index, pw, average)
+}
+

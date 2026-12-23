@@ -852,16 +852,7 @@ as.matrix.svrepvar<-function(x,...) if (is.list(x)) unclass(x[[1]]) else unclass
 
 
 compressed_rep_sums<-function(x, wts, pw, average=FALSE){
-  ## Sum once per weight pattern. Subsetting can drop or reorder patterns,
-  ## so select the stored weights in the same order as rowsum().
-  if (average) x<-cbind(x,1)
-  sums<-rowsum(x*pw, wts$index, reorder=FALSE)
-  weights<-wts$weights[unique(wts$index),,drop=FALSE]
-  totals<-unname(crossprod(weights,sums))
-  if (!average) return(totals)
-  ## The last column contains the replicate-specific denominators.
-  k<-ncol(totals)
-  totals[,-k,drop=FALSE]/totals[,k]
+  replicate_sums(x, as.matrix(wts$weights), wts$index, pw, average)
 }
 
 svymean.svyrep.design<-svrepmean<-function(x,design, na.rm=FALSE, rho=NULL,

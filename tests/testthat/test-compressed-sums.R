@@ -27,3 +27,26 @@ test_that("compressed means and totals agree with expanded replicate weights", {
     }
   }
 })
+
+test_that("grouping cannot cancel a replicate total or mean", {
+  d <- data.frame(x=c(2^53, -2^54, 2^53, 1), pw=1)
+  w <- rbind(c(2,0), c(1,1), c(0,2), c(2,0))
+  full <- svrepdesign(data=d, weights=~pw, repweights=w, type="other",
+                      scale=1, rscales=c(1,1), mse=FALSE, combined.weights=FALSE)
+  for (negative.weights in c(FALSE, TRUE)) {
+    if (negative.weights) {
+      full$variables$x <- abs(d$x)
+      full$repweights[2,] <- -1
+    }
+    small <- full
+    small$repweights <- compressWeights(full$repweights)
+    for (stat in list(svytotal, svymean)) {
+      ref <- stat(~x, full, return.replicates=TRUE)
+      got <- stat(~x, small, return.replicates=TRUE)
+      expected <- if (identical(stat, svytotal)) 2 else 2/sum(full$repweights[,1])
+      expect_equal(as.numeric(ref$replicates), c(expected, 0))
+      expect_equal(as.numeric(got$replicates), c(expected, 0))
+      expect_equal(vcov(got), vcov(ref))
+    }
+  }
+})
