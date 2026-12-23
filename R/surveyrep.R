@@ -1102,22 +1102,15 @@ svycoxph.svyrep.design<-function(formula, design, subset=NULL,rescale=NULL,...,r
   if (inherits(full, "coxph.penal"))
       warning("svycoxph does not support penalised terms")
  
-  nas<-attr(full$model, "na.action")
-  
-  betas<-matrix(ncol=length(coef(full)),nrow=ncol(design$repweights))
-  
+  ## coxph records omitted rows even when it does not retain the model frame.
+  nas<-full$na.action
   wts<-design$repweights
-  
-  if (!design$combined.weights){
-    pw1<-pwts
-    rwt<-pw1/mean(pw1)
-  } else{
-    rwt<-1/mean(as.vector(wts[,1]))
-    pw1<-rwt
+  if (length(nas)) {
+    wts<-wts[-nas,,drop=FALSE]
+    pwts<-pwts[-nas]
   }
-  
-  if (length(nas))
-    wts<-wts[-nas,]
+  betas<-matrix(ncol=length(coef(full)),nrow=ncol(wts))
+  pw1<-if (design$combined.weights) 1/mean(as.vector(wts[,1])) else pwts
   beta0<-coef(full)
 
   ## coxph doesn't allow zero weights
@@ -1155,7 +1148,6 @@ svycoxph.svyrep.design<-function(formula, design, subset=NULL,rescale=NULL,...,r
   
   if (length(nas))
     design<-design[-nas,]
-  
   v<-svrVar(betas,scale, rscales, mse=design$mse, coef=beta0)
   
   full$var<-v
