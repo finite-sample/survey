@@ -851,6 +851,19 @@ print.svrepvar<-function (x,  covariance=FALSE, ...)
 as.matrix.svrepvar<-function(x,...) if (is.list(x)) unclass(x[[1]]) else unclass(x)
 
 
+compressed_rep_sums<-function(x, wts, pw, average=FALSE){
+  ## Sum once per weight pattern. Subsetting can drop or reorder patterns,
+  ## so select the stored weights in the same order as rowsum().
+  if (average) x<-cbind(x,1)
+  sums<-rowsum(x*pw, wts$index, reorder=FALSE)
+  weights<-wts$weights[unique(wts$index),,drop=FALSE]
+  totals<-unname(crossprod(weights,sums))
+  if (!average) return(totals)
+  ## The last column contains the replicate-specific denominators.
+  k<-ncol(totals)
+  totals[,-k,drop=FALSE]/totals[,k]
+}
+
 svymean.svyrep.design<-svrepmean<-function(x,design, na.rm=FALSE, rho=NULL,
                                            return.replicates=FALSE,deff=FALSE,...)
 {
@@ -915,11 +928,7 @@ svymean.svyrep.design<-svrepmean<-function(x,design, na.rm=FALSE, rho=NULL,
     repmeans<-NULL
   } else {
   if (inherits(wts, "repweights_compressed")){
-    repmeans<-matrix(ncol=NCOL(x), nrow=ncol(wts$weights))
-    for(i in 1:ncol(wts$weights)){
-      wi<-wts$weights[wts$index,i]
-      repmeans[i,]<-t(colSums(wi*x*pw)/sum(pw*wi))
-    }
+    repmeans<-compressed_rep_sums(x,wts,pw,average=TRUE)
   } else {
     repmeans<-matrix(ncol=NCOL(x), nrow=ncol(wts))
     for(i in 1:ncol(wts)){
@@ -1030,11 +1039,7 @@ svytotal.svyrep.design<-svreptotal<-function(x,design, na.rm=FALSE, rho=NULL,
        x<-x[!design$selfrep,,drop=FALSE]
        pw<-pw[!design$selfrep]
      }
-     repmeans<-matrix(ncol=NCOL(x), nrow=ncol(wts$weights))
-     for(i in 1:ncol(wts$weights)){
-       wi<-wts$weights[wts$index,i]
-       repmeans[i,]<-t(colSums(wi*x*pw))
-     }
+     repmeans<-compressed_rep_sums(x,wts,pw)
  } else {
    if (getOption("survey.drop.replicates") && !is.null(design$selfrep)){
      wts<-wts[!design$selfrep,,drop=FALSE]
