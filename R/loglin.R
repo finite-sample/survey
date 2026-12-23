@@ -13,7 +13,7 @@ tr2<-function(m) sum(m*m)
 
 svyloglin.survey.design<-function(formula,design,...){
   if (length(formula)!=2) stop("needs a one-sided formula")
-  mdata<-model.frame(design)[,all.vars(formula)]
+  mdata<-model.frame(design)[,all.vars(formula),drop=FALSE]
   mf<-model.frame(formula,mdata,na.action=na.pass)
   n<-as.numeric(nrow(mf))
   hatp<-svymean(~I(do.call(interaction,mf)),design,na.rm=TRUE)
@@ -95,10 +95,12 @@ anova.svyloglin<-function(object,object1,...,integrate=FALSE){
   P0<-(diag(fitted(m0)/n)-tcrossprod(fitted(m0)/n))/n
   Psat<-(diag(coef(object$prob.table))-tcrossprod(coef(object$prob.table)))/n
   
-  if (!all.equal(object$prob.table,object1$prob.table))
+  if (!isTRUE(all.equal(object$prob.table,object1$prob.table)))
     stop("models must be fitted to the same data.")
+  if (ncol(X2)<=ncol(X1) || qr(cbind(X2,X1))$rank>qr(X2)$rank)
+    stop("models must be strictly nested")
   V<-vcov(object$prob.table)
-  
+
   wX2sing<-X2-X1%*%solve(t(X1)%*%P1%*%X1,t(X1)%*%P1%*%X2)
   qwX2<-qr(round(wX2sing,11))
   wX2<-wX2sing[,qwX2$pivot[1:qwX2$rank],drop=FALSE]
