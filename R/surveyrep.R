@@ -1072,7 +1072,7 @@ svycoxph.svyrep.design<-function(formula, design, subset=NULL,rescale=NULL,...,r
   subset<-eval(subset, design$variables, parent.frame())
   if (!is.null(subset))
     design<-design[subset,]
-  if (multicore && !requireNamespace(parallel,quietly=TRUE))
+  if (multicore && !requireNamespace("parallel",quietly=TRUE))
     multicore<-FALSE
   
   data<-design$variables
@@ -1080,6 +1080,7 @@ svycoxph.svyrep.design<-function(formula, design, subset=NULL,rescale=NULL,...,r
   
   g<-match.call()
   g$design<-NULL
+  g$subset<-g$rescale<-g$multicore<-NULL
   g$return.replicates<-NULL
   g$weights<-quote(.survey.prob.weights)
   g[[1]]<-quote(coxph)
@@ -1092,6 +1093,8 @@ svycoxph.svyrep.design<-function(formula, design, subset=NULL,rescale=NULL,...,r
       pwts<-design$pweights/mean(design$pweights)
   else if (rescale)
       pwts<-design$pweights/sum(design$pweights)
+  else
+      pwts<-design$pweights
   
   if (is.data.frame(pwts)) pwts<-pwts[[1]]
   
@@ -1131,31 +1134,20 @@ svycoxph.svyrep.design<-function(formula, design, subset=NULL,rescale=NULL,...,r
     else stop("invalid survival type")
   } else fitter<-survival::agexact.fit
                  
-##  g$init<-beta0
-## for(i in 1:ncol(wts)){
-##    .survey.prob.weights<-as.vector(wts[,i])*pw1+EPSILON
-##    betas[i,]<-with(data,coef(eval(g)))
-##  }
-  if (multicore){
-    betas<-do.call(rbind, parallel::mclapply(1:ncol(wts), function(i){
-      fitter(full$x, full$y, full$strata, full$offset,
-             coef(full), coxph.control(),
-             as.vector(wts[,i])*pw1+EPSILON,
-             full$method,  names(full$resid))$coef
-    }))
-  }else{
-    for(i in 1:ncol(wts)){
-      betas[i,]<-fitter(full$x, full$y, full$strata, full$offset,
-                        coef(full), coxph.control(),
-                        as.vector(wts[,i])*pw1+EPSILON,
-                        full$method,  names(full$resid))$coef
-      
-    }
+  refit<-function(i){
+    fitter(full$x, full$y, full$strata, full$offset,
+           coef(full), coxph.control(),
+           as.vector(wts[,i])*pw1+EPSILON,
+           full$method, names(full$resid))$coef
   }
-  
+  if (multicore){
+    betas[]<-do.call(rbind, parallel::mclapply(seq_len(ncol(wts)), refit))
+  } else {
+    for(i in seq_len(ncol(wts))) betas[i,]<-refit(i)
+  }
+
   if (length(nas))
     design<-design[-nas,]
-  
   v<-svrVar(betas,scale, rscales, mse=design$mse, coef=beta0)
   
   full$var<-v
