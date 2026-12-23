@@ -14,3 +14,10 @@ for (order in c("EHM","EMH","HEM","HME","MEH","MHE")) {
     if (!is.null(previous)) stopifnot(all.equal(values, previous))
     previous <- values
 }
+
+## One cell is empty. The saturated fit cannot supply its inverse variance.
+f <- ~comp.imp + sch.wide
+a <- svyloglin(f,d)
+ref <- svychisq(f,d)
+result <- anova(a,update(a,~.^2))
+stopifnot(all.equal(result$score$p[3],unname(ref$p.value),tolerance=1e-6))

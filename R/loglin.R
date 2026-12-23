@@ -98,8 +98,17 @@ anova.svyloglin<-function(object,object1,...,integrate=FALSE){
   qwX2<-qr(round(wX2sing,11))
   wX2<-wX2sing[,qwX2$pivot[1:qwX2$rank],drop=FALSE]
   ## Whiten the two covariance matrices. Their ratio need not be symmetric.
-  L<-chol(t(wX2)%*%Psat%*%wX2)
-  Z<-t(backsolve(L,t(wX2),transpose=TRUE))
+  cell<-as.numeric(coef(object$prob.table))
+  if (any(cell==0) && ncol(X2)==length(cell)-1L) {
+    ## For saturated alternatives use the estimable cell contrasts from
+    ## svychisq. Empty cells contribute zero inverse-probability weight.
+    C<-qr.resid(qr(cbind(1,X1)),X2[,qwX2$pivot[seq_len(qwX2$rank)],drop=FALSE])
+    wX2<-C*ifelse(cell==0,0,1/cell)
+    denom<-crossprod(C,wX2)/n
+  } else {
+    denom<-crossprod(wX2,Psat%*%wX2)
+  }
+  Z<-t(backsolve(chol(denom),t(wX2),transpose=TRUE))
   lambda<-eigen(crossprod(Z,V%*%Z),symmetric=TRUE,only.values=TRUE)$values
   trace<-sum(lambda)
   d0<-trace^2/sum(lambda^2)
