@@ -44,7 +44,7 @@ oneanova.svycoxph<-function(object,test,method){
 	seqtests
 	}
 
-print.seqanova.svyglm<-function(x,...){
+print.seqanova.svycoxph<-print.seqanova.svyglm<-function(x,...){
   isWald<-attr(x,"method")=="Wald"
   isF<-attr(x,"test")=="F"
 
@@ -69,29 +69,6 @@ print.seqanova.svyglm<-function(x,...){
 }
 
 
-print.seqanova.svycoxph<-function(x,...){
-  isWald<-attr(x,"method")=="Wald"
-  isF<-attr(x,"test")=="F"
-
-  cat("Anova table: ")
-  if (isWald) cat("(Wald tests)\n") else cat(" (Rao-Scott LRT)\n")
-  print(x[[1]]$mcall)
-
-  terms<-sapply(x,"[[","test.terms")
-  stats<-if(isF && isWald) sapply(x,"[[","Ftest") else sapply(x,"[[","chisq")
-  if(!isWald) stats<-cbind(stats,DEff=sapply(x,function(xi) mean(xi$lambda)))
-  df<-sapply(x,"[[","df")
-  p<-sapply(x,"[[","p")
-  if (!isF){
-    rval<-cbind(stats,df,p)
-  } else {
-    ddf<-sapply(x,"[[","ddf")
-    rval<-cbind(stats,df,ddf,p)
-  }
-  rownames(rval)<-terms
-  printCoefmat(rval,tst.ind=1,zap.ind=2:3,has.Pvalue=TRUE)
-  invisible(x)
-}
 
 SD<-function(x) if (NCOL(x)>1) apply(x,2,sd) else sd(x)
 		

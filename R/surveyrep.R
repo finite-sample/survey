@@ -695,27 +695,7 @@ image.svyrep.design<-function(x, ..., col=grey(seq(.5,1,length=30)),
 }
 
 
-subset.svyrep.design<-function(x,subset,...){
-        e <- substitute(subset)
-        r <- eval(e, x$variables, parent.frame())
-        r <- r & !is.na(r) 
-        x<-x[r,]
-	x$call<-sys.call(-1)
-	x
-}
 
-update.svyrep.design<-function(object,...){
-
-  dots<-substitute(list(...))[-1]
-  newnames<-names(dots)
-  
-  for(j in seq(along=dots)){
-    object$variables[,newnames[j]]<-eval(dots[[j]],object$variables, parent.frame())
-  }
-  
-  object$call<-sys.call(-1)
-  object 
-}
 
 weights.svyrep.design<-function(object,type=c("replication","sampling","analysis"),...){
   type<-match.arg(type)
@@ -2055,7 +2035,7 @@ degf.svyrep.design<-function(design,tol=1e-5,...){
   rval
 }
 
-degf.survey.design2<-function(design,...){
+degf.pps<-degf.survey.design2<-function(design,...){
   inset<- weights(design,"sampling")!=0
   length(unique(design$cluster[inset, 1])) - length(unique(design$strata[inset, 1]))
 }

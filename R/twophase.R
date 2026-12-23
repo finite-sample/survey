@@ -462,7 +462,7 @@ svymean.twophase<-function(x,design, na.rm=FALSE,deff=FALSE,...){
   return(average)
 }
 
-model.frame.twophase<-function(formula,phase=2,...){
+model.frame.twophase2<-model.frame.twophase<-function(formula,phase=2,...){
   if (phase==1)
     formula$phase1$full$variables
   else 
@@ -574,7 +574,7 @@ svyratio.twophase<-function(numerator=formula, denominator, design, separate=FAL
   x
 }
 
-dim.twophase<-function(x,...){
+dim.twophase2<-dim.twophase<-function(x,...){
 	dim(x$phase1$sample$variables)
 }
 
@@ -620,7 +620,7 @@ update.twophase<-function(object,...){
   object 
 }
 
-subset.twophase<-function(x,subset,...){
+subset.twophase2<-subset.twophase<-function(x,subset,...){
         e <- substitute(subset)
         r <- eval(e, x$phase1$sample$variables, parent.frame())
         r <- r & !is.na(r) 
@@ -695,7 +695,7 @@ postStratify.twophase<-function(design, ...) {
 
 estWeights<-function(data, formula, ...) UseMethod("estWeights")
                              
-estWeights.twophase<-function(data, formula=NULL, working.model=NULL,...){
+estWeights.twophase2<-estWeights.twophase<-function(data, formula=NULL, working.model=NULL,...){
 
   if (!xor(is.null(formula), is.null(working.model)))
     stop("Must specify one of formula, working.model")

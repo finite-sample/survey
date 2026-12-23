@@ -297,7 +297,7 @@ na.exclude.survey.design<-function(object,...){
 }
 
 
-update.survey.design<-function(object,...){
+update.svyrep.design<-update.survey.design<-function(object,...){
 
   dots<-substitute(list(...))[-1]
   newnames<-names(dots)
@@ -311,7 +311,7 @@ update.survey.design<-function(object,...){
 }
 
 
-subset.survey.design<-function(x,subset,...){
+subset.svyrep.design<-subset.survey.design<-function(x,subset,...){
         e <- substitute(subset)
         r <- eval(e, x$variables, parent.frame())
         r <- r & !is.na(r) 
@@ -1075,7 +1075,7 @@ model.frame.svycoxph<-function(formula,...){
 ##     }
 ## }
 
-print.svycoxph<-function(x,...){
+print.svyglm<-print.svycoxph<-function(x,...){
     print(x$survey.design, varnames=FALSE, design.summaries=FALSE,...)
 ##    x$call<-x$printcall
     NextMethod()
@@ -1216,11 +1216,6 @@ svyglm.survey.design<-function(formula,design,subset=NULL, family=stats::gaussia
     g
 }
 
-print.svyglm<-function(x,...){
-    print(x$survey.design, varnames=FALSE, design.summaries=FALSE,...)
-    NextMethod()
-
-}
 
 coef.svyglm<-function(object,complete=FALSE,...,na.rm=!complete) {
   beta<-object$coefficients
