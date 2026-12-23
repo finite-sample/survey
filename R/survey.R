@@ -1090,12 +1090,6 @@ summary.svycoxph<-function(object,...){
 survfit.svycoxph<-function(formula,...){
     stop("No survfit method for survey models")
 }
-extractAIC.svycoxph<-function(fit,...){
-    stop("No AIC for survey models")
-}
-
-
-
 svyglm<-function(formula, design,subset=NULL,family=stats::gaussian(),start=NULL, ...){
   .svycheck(design)
   UseMethod("svyglm",design)
