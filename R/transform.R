@@ -7,3 +7,4 @@ transform.ODBCsvydesign<-function(`_data`, ...) update(`_data`,...)
 transform.DBIsvydesign<-function(`_data`, ...) update(`_data`,...)
 transform.svyimputationList<-function(`_data`, ...) update(`_data`,...)
 
+transform.xdesign<-function(`_data`, ...) update(`_data`,...)
