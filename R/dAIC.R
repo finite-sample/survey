@@ -67,10 +67,13 @@ dBIC<-function(modela, modelM){
 extractAIC.svrepcoxph<-function (fit, scale, k = 2, ...) .NotYetImplemented()
 extractAIC.svycoxph<-function (fit, scale, k = 2, ...) 
 {
-    Delta<-solve(fit$inv.info, fit$var)
-    deltabar <- mean(diag(Delta))
-    d <- -2*fit$ll[1]
-    c(eff.p = sum(diag(Delta)), AIC = d + k * sum(diag(Delta)), deltabar = deltabar)
+    ## The null model stores only its initial log likelihood.
+    d <- -2*fit$ll[length(fit$ll)]
+    if (!length(coef(fit)))
+        return(c(eff.p = 0, AIC = d, deltabar = NaN))
+    Delta <- solve(fit$inv.info, fit$var)
+    eff.p <- sum(diag(Delta))
+    c(eff.p = eff.p, AIC = d + k * eff.p, deltabar = mean(diag(Delta)))
 }
 AIC.svycoxph<-function (object, ..., k = 2) 
 {
