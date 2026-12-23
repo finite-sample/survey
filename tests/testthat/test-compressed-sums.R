@@ -50,3 +50,15 @@ test_that("grouping cannot cancel a replicate total or mean", {
     }
   }
 })
+
+test_that("integer bootstrap counts give the same estimates as expanded weights", {
+  w <- rbind(c(2L,0L), c(0L,2L), c(2L,0L), c(0L,2L))
+  d <- data.frame(x=1:4, pw=c(1,3,2,4))
+  full <- svrepdesign(data=d, weights=~pw, repweights=w, type="other",
+                      scale=1, rscales=c(1,1), combined.weights=FALSE)
+  small <- compressWeights(full)
+  expect_type(small$repweights$weights, "integer")
+  for (stat in list(svytotal, svymean))
+    expect_equal(stat(~x, small, return.replicates=TRUE),
+                 stat(~x, full, return.replicates=TRUE))
+})

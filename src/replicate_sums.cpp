@@ -1,8 +1,16 @@
 #include <Rcpp.h>
 
-// [[Rcpp::export(rng = false)]]
-Rcpp::NumericMatrix replicate_sums(Rcpp::NumericMatrix x,
-                                   Rcpp::NumericMatrix weights,
+inline double weight_value(int w) {
+    return w == NA_INTEGER ? NA_REAL : double(w);
+}
+
+inline double weight_value(double w) {
+    return w;
+}
+
+template<int T>
+Rcpp::NumericMatrix accumulate_replicates(Rcpp::NumericMatrix x,
+                                   Rcpp::Matrix<T> weights,
                                    Rcpp::IntegerVector index,
                                    Rcpp::NumericVector pw, bool average) {
     const int n = x.nrow();
@@ -16,11 +24,11 @@ Rcpp::NumericMatrix replicate_sums(Rcpp::NumericMatrix x,
     const int stride = pw.size() == 1 ? 0 : 1;
     for (int r = 0; r < weights.ncol(); ++r) {
         Rcpp::checkUserInterrupt();
-        const double* w = weights.begin() + R_xlen_t(r) * weights.nrow();
+        const auto* w = weights.begin() + R_xlen_t(r) * weights.nrow();
         long double denominator = 0;
         if (average) {
             for (int i = 0; i < n; ++i) {
-                const volatile double term = w[index[i]-1] * pw[i*stride];
+                const volatile double term = weight_value(w[index[i]-1]) * pw[i*stride];
                 denominator += term;
             }
         }
@@ -29,11 +37,21 @@ Rcpp::NumericMatrix replicate_sums(Rcpp::NumericMatrix x,
             for (int i = 0; i < n; ++i) {
                 // Match colSums(wi*x*pw): round the product before adding,
                 // and keep observation order even for repeated patterns.
-                const volatile double term = w[index[i]-1] * x(i,j) * pw[i*stride];
+                const volatile double term = weight_value(w[index[i]-1]) * x(i,j) * pw[i*stride];
                 total += term;
             }
             result(r,j) = average ? double(total) / double(denominator) : double(total);
         }
     }
     return result;
+}
+
+// Bootstrap weights can be integer. Avoid a double copy of the entire matrix.
+// [[Rcpp::export(rng = false)]]
+Rcpp::NumericMatrix replicate_sums(Rcpp::NumericMatrix x, SEXP weights,
+                                   Rcpp::IntegerVector index,
+                                   Rcpp::NumericVector pw, bool average) {
+    if (TYPEOF(weights) == INTSXP)
+        return accumulate_replicates(x, Rcpp::IntegerMatrix(weights), index, pw, average);
+    return accumulate_replicates(x, Rcpp::NumericMatrix(weights), index, pw, average);
 }

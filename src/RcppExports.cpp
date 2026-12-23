@@ -47,12 +47,12 @@ BEGIN_RCPP
 END_RCPP
 }
 // replicate_sums
-Rcpp::NumericMatrix replicate_sums(Rcpp::NumericMatrix x, Rcpp::NumericMatrix weights, Rcpp::IntegerVector index, Rcpp::NumericVector pw, bool average);
+Rcpp::NumericMatrix replicate_sums(Rcpp::NumericMatrix x, SEXP weights, Rcpp::IntegerVector index, Rcpp::NumericVector pw, bool average);
 RcppExport SEXP _survey_replicate_sums(SEXP xSEXP, SEXP weightsSEXP, SEXP indexSEXP, SEXP pwSEXP, SEXP averageSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type x(xSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type weights(weightsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type weights(weightsSEXP);
     Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type index(indexSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type pw(pwSEXP);
     Rcpp::traits::input_parameter< bool >::type average(averageSEXP);
