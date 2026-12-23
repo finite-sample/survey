@@ -137,11 +137,6 @@ update.xdesign<-function(object,...){
     object
 }
 
-transform.xdesign<-function(`_data`,...){
-    object$design<-update(object$design,...)
-    object$call <- sys.call(-1)
-    object
-}
 
 print.xdesign<- function (x, varnames = FALSE, ...) 
 {
