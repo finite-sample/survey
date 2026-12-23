@@ -1079,6 +1079,8 @@ svycoxph.svyrep.design<-function(formula, design, subset=NULL,rescale=NULL,...,r
   
   
   g<-match.call()
+  g$formula<-formula
+  g$data<-quote(data)
   g$design<-NULL
   g$subset<-g$rescale<-g$multicore<-NULL
   g$return.replicates<-NULL
@@ -1100,8 +1102,8 @@ svycoxph.svyrep.design<-function(formula, design, subset=NULL,rescale=NULL,...,r
   
   if (!all(all.vars(formula) %in% names(data))) 
     stop("all variables must be in design= argument")
-  .survey.prob.weights<-pwts
-  full<-with(data,eval(g))
+  data$.survey.prob.weights<-pwts
+  full<-eval(g)
   if (inherits(full, "coxph.penal"))
       warning("svycoxph does not support penalised terms")
  
