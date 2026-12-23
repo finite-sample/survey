@@ -851,6 +851,10 @@ print.svrepvar<-function (x,  covariance=FALSE, ...)
 as.matrix.svrepvar<-function(x,...) if (is.list(x)) unclass(x[[1]]) else unclass(x)
 
 
+compressed_rep_sums<-function(x, wts, pw, average=FALSE){
+  replicate_sums(x, as.matrix(wts$weights), wts$index, pw, average)
+}
+
 svymean.svyrep.design<-svrepmean<-function(x,design, na.rm=FALSE, rho=NULL,
                                            return.replicates=FALSE,deff=FALSE,...)
 {
@@ -915,11 +919,7 @@ svymean.svyrep.design<-svrepmean<-function(x,design, na.rm=FALSE, rho=NULL,
     repmeans<-NULL
   } else {
   if (inherits(wts, "repweights_compressed")){
-    repmeans<-matrix(ncol=NCOL(x), nrow=ncol(wts$weights))
-    for(i in 1:ncol(wts$weights)){
-      wi<-wts$weights[wts$index,i]
-      repmeans[i,]<-t(colSums(wi*x*pw)/sum(pw*wi))
-    }
+    repmeans<-compressed_rep_sums(x,wts,pw,average=TRUE)
   } else {
     repmeans<-matrix(ncol=NCOL(x), nrow=ncol(wts))
     for(i in 1:ncol(wts)){
@@ -1030,11 +1030,7 @@ svytotal.svyrep.design<-svreptotal<-function(x,design, na.rm=FALSE, rho=NULL,
        x<-x[!design$selfrep,,drop=FALSE]
        pw<-pw[!design$selfrep]
      }
-     repmeans<-matrix(ncol=NCOL(x), nrow=ncol(wts$weights))
-     for(i in 1:ncol(wts$weights)){
-       wi<-wts$weights[wts$index,i]
-       repmeans[i,]<-t(colSums(wi*x*pw))
-     }
+     repmeans<-compressed_rep_sums(x,wts,pw)
  } else {
    if (getOption("survey.drop.replicates") && !is.null(design$selfrep)){
      wts<-wts[!design$selfrep,,drop=FALSE]
