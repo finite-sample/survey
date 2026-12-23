@@ -5,6 +5,14 @@ twophase<-function(id,strata=NULL, probs=NULL, weights=NULL, fpc=NULL,
 
   data<-detibble(data)
     
+  if (inherits(subset,"formula"))
+      subset<-model.frame(subset,data=data,na.action=na.pass)[[1]]
+  if (anyNA(subset)) stop("missing values in 'subset'")
+  if (is.numeric(subset) && all(subset %in% c(0,1)))
+      subset<-as.logical(subset)
+  if (!is.logical(subset) || !is.null(dim(subset)) || length(subset)!=nrow(data))
+      stop("'subset' must contain one logical or 0/1 value per row")
+
   method<-match.arg(method)
   if(method=="full") {
     if (!is.null(weights)) stop("weights not accepted by method='full'")
@@ -14,14 +22,6 @@ twophase<-function(id,strata=NULL, probs=NULL, weights=NULL, fpc=NULL,
   d1<-svydesign(ids=id[[1]],strata=strata[[1]],weights=weights[[1]],
                 probs=probs[[1]],fpc=fpc[[1]],data=data)
 
-  if(inherits(subset,"formula"))
-    subset<-eval.parent(model.frame(subset,data=data,na.action=na.pass))[[1]]
-
-  if(!is.logical(subset) && sort(unique(subset))==c(0,1))
-      subset<-as.logical(subset)
-
-  if (any(is.na(subset))) stop("missing values in 'subset'")
-  
   d1s<-svydesign(ids=id[[1]],strata=strata[[1]],weights=weights[[1]],
                 probs=probs[[1]],fpc=fpc[[1]],data=data[subset,])
   d1s$prob<-d1$prob[subset]
