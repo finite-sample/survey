@@ -338,7 +338,6 @@ S3method(dim, svyimputationList)
 
 S3method(dimnames,survey.design)
 S3method(dimnames,svyrep.design)
-S3method(dimnames,twophase)
 S3method(dimnames, DBIsvydesign)
 S3method(dimnames, DBIrepdesign)
 S3method(dimnames, svyimputationList)

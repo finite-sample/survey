@@ -141,7 +141,7 @@ print.summary.twophase<-function(x,...,varnames=TRUE){
   invisible(x)
 }
 
-dimnames.twophase<-function(x) dimnames(x$phase1$full$variables)
+dimnames.twophase<-dimnames.twophase2<-function(x) dimnames(model.frame(x))
 
 twophasevar<-function(x,design){
   d1 <- design$phase1$sample
