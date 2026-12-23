@@ -578,33 +578,43 @@ dim.twophase<-function(x,...){
 	dim(x$phase1$sample$variables)
 }
 
-na.fail.twophase<-function(object,...){
-	tmp<-na.fail(object$phase1$sample$variables,...)
-	object
+na.fail.twophase<-na.fail.twophase2<-function(object,...){
+  na.fail(model.frame(object),...)
+  object
 }
 
-na.omit.twophase<-function(object,...){
-  tmp<-na.omit(object$phase1$sample$variables,...)
+na.omit.twophase<-na.omit.twophase2<-function(object,...)
+  twophase_na(object,na.omit,...)
+
+na.exclude.twophase<-na.exclude.twophase2<-function(object,...)
+  twophase_na(object,na.exclude,...)
+
+twophase_na<-function(object,action,...){
+  tmp<-action(model.frame(object),...)
   omit<-attr(tmp,"na.action")
   if (length(omit)){
-    object<-object[-omit,]
+    if (is.calibrated(object$phase1$full) || is.calibrated(object$phase2))
+      stop("Cannot drop rows from a calibrated two-phase design")
+    if (inherits(object$phase2,"pps") || is.pps(object$phase2))
+      stop("Cannot drop rows from a two-phase design with phase-two PPS sampling")
+    if (inherits(object,"twophase2")){
+      ## Ordinary subsetting retains zero-weight rows. Missing-data methods
+      ## must instead shorten both the sample and its covariance matrices.
+      keep<-seq_len(nrow(object))[-omit]
+      object$subset[object$subset]<-seq_len(nrow(object)) %in% keep
+      object$prob<-object$prob[keep]
+      object$usu<-object$usu[keep]
+      object$phase1$sample<-object$phase1$sample[keep,]
+      object$phase2<-object$phase2[keep,]
+      object$dcheck<-lapply(object$dcheck,function(m) m[keep,keep,drop=FALSE])
+    } else {
+      object<-object[-omit,]
+    }
     object$phase1$sample$variables<-tmp
     attr(object,"na.action")<-omit
   }
   object
 }
-
-na.exclude.twophase<-function(object,...){
-	tmp<-na.exclude(object$phase1$sample$variables,...)
-	exclude<-attr(tmp,"na.action")
-	if (length(exclude)){
-           object<-object[-exclude,]
-	   object$phase1$sample$variables<-tmp
-	   attr(object,"na.action")<-exclude
-	}
-	object
-}
-
 
 update.twophase<-function(object,...){
 

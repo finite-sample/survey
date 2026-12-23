@@ -415,10 +415,13 @@ S3method(regcalibrate, svyrep.design)
 
 S3method(na.exclude,survey.design)
 S3method(na.exclude,twophase)
+S3method(na.exclude,twophase2)
 S3method(na.fail,survey.design)
 S3method(na.fail,twophase)
+S3method(na.fail,twophase2)
 S3method(na.omit,survey.design)
 S3method(na.omit,twophase)
+S3method(na.omit,twophase2)
 
 S3method(model.frame,survey.design)
 S3method(model.frame,svycoxph)
