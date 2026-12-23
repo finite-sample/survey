@@ -593,7 +593,21 @@ twophase_na<-function(object,action,...){
   tmp<-action(model.frame(object),...)
   omit<-attr(tmp,"na.action")
   if (length(omit)){
-    object<-object[-omit,]
+    if (is.calibrated(object$phase1$full) || is.calibrated(object$phase2))
+      stop("Cannot drop rows from a calibrated two-phase design")
+    if (inherits(object,"twophase2")){
+      ## Ordinary subsetting retains zero-weight rows. Missing-data methods
+      ## must instead shorten both the sample and its covariance matrices.
+      keep<-seq_len(nrow(object))[-omit]
+      object$subset[object$subset]<-seq_len(nrow(object)) %in% keep
+      object$prob<-object$prob[keep]
+      object$usu<-object$usu[keep]
+      object$phase1$sample<-object$phase1$sample[keep,]
+      object$phase2<-object$phase2[keep,]
+      object$dcheck<-lapply(object$dcheck,function(m) m[keep,keep,drop=FALSE])
+    } else {
+      object<-object[-omit,]
+    }
     object$phase1$sample$variables<-tmp
     attr(object,"na.action")<-omit
   }

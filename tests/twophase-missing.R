@@ -6,6 +6,9 @@ for (method in c("full","simple","approx")) {
     stopifnot(inherits(try(na.fail(d),silent=TRUE), "try-error"))
     for (action in list(na.omit, na.exclude)) {
         clean <- action(d)
+        stopifnot(length(weights(clean))==nrow(clean),
+                  all.equal(vcov(svymean(~v,clean)),vcov(svymean(~v,d,na.rm=TRUE))),
+                  all.equal(coef(svymean(~v,clean)),coef(svymean(~v,d,na.rm=TRUE))))
         stopifnot(identical(model.frame(clean)$id,c(2L,6L,8L,10L,12L)),
                   identical(na.fail(clean),clean),
                   identical(attr(clean,"na.action"),attr(action(model.frame(d)),"na.action")))
