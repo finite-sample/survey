@@ -595,6 +595,8 @@ twophase_na<-function(object,action,...){
   if (length(omit)){
     if (is.calibrated(object$phase1$full) || is.calibrated(object$phase2))
       stop("Cannot drop rows from a calibrated two-phase design")
+    if (inherits(object$phase2,"pps") || is.pps(object$phase2))
+      stop("Cannot drop rows from a two-phase design with phase-two PPS sampling")
     if (inherits(object,"twophase2")){
       ## Ordinary subsetting retains zero-weight rows. Missing-data methods
       ## must instead shorten both the sample and its covariance matrices.

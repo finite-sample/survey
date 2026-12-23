@@ -14,3 +14,9 @@ for (method in c("full","simple","approx")) {
                   identical(attr(clean,"na.action"),attr(action(model.frame(d)),"na.action")))
     }
 }
+
+## PPS subsetting retains all phase-two rows with zero weights for omissions.
+dat$prob <- rep(c(.4,.5,.6),4)
+pps <- twophase(list(~id,~id),subset=~take,data=dat,
+                probs=list(NULL,~prob),pps=list(NULL,"brewer"))
+stopifnot(grepl("PPS",tryCatch(na.omit(pps),error=conditionMessage)))
