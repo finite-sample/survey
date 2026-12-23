@@ -7,10 +7,6 @@ withOptions<-function(optlist,expr){
 	eval.parent(expr)
 	}
 
-tr<-function(m)sum(diag(m))
-tr2<-function(m) sum(m*m)
-
-
 svyloglin.survey.design<-function(formula,design,...){
   if (length(formula)!=2) stop("needs a one-sided formula")
   mdata<-model.frame(design)[,all.vars(formula)]
@@ -92,7 +88,6 @@ anova.svyloglin<-function(object,object1,...,integrate=FALSE){
   X1<-sweep(X1,2,colMeans(X1))
   X2<-sweep(X2,2,colMeans(X2))
   P1<-(diag(fitted(m1)/n)-tcrossprod(fitted(m1)/n))/n
-  P0<-(diag(fitted(m0)/n)-tcrossprod(fitted(m0)/n))/n
   Psat<-(diag(coef(object$prob.table))-tcrossprod(coef(object$prob.table)))/n
   
   if (!all.equal(object$prob.table,object1$prob.table))
@@ -102,36 +97,37 @@ anova.svyloglin<-function(object,object1,...,integrate=FALSE){
   wX2sing<-X2-X1%*%solve(t(X1)%*%P1%*%X1,t(X1)%*%P1%*%X2)
   qwX2<-qr(round(wX2sing,11))
   wX2<-wX2sing[,qwX2$pivot[1:qwX2$rank],drop=FALSE]
-  Delta<-solve(t(wX2)%*%Psat%*%wX2,t(wX2)%*%V%*%wX2)
+  ## Whiten the two covariance matrices. Their ratio need not be symmetric.
+  cell<-as.numeric(coef(object$prob.table))
+  if (any(cell==0) && ncol(X2)==length(cell)-1L) {
+    ## For saturated alternatives use the estimable cell contrasts from
+    ## svychisq. Empty cells contribute zero inverse-probability weight.
+    C<-qr.resid(qr(cbind(1,X1)),X2[,qwX2$pivot[seq_len(qwX2$rank)],drop=FALSE])
+    wX2<-C*ifelse(cell==0,0,1/cell)
+    denom<-crossprod(C,wX2)/n
+  } else {
+    denom<-crossprod(wX2,Psat%*%wX2)
+  }
+  Z<-t(backsolve(chol(denom),t(wX2),transpose=TRUE))
+  lambda<-eigen(crossprod(Z,V%*%Z),symmetric=TRUE,only.values=TRUE)$values
+  trace<-sum(lambda)
+  d0<-trace^2/sum(lambda^2)
+  p<-length(lambda)
+  pvalues<-function(stat){
+    c(if (integrate) pchisqsum(stat,rep(1,p),a=lambda,lower.tail=FALSE,
+                               method="integration") else NA_real_,
+      pchisq(stat*p/trace,df=p,lower.tail=FALSE),
+      pf(stat/trace,d0,dfnull*d0,lower.tail=FALSE),
+      pchisqsum(stat,rep(1,p),a=lambda,lower.tail=FALSE,method="saddlepoint"))
+  }
 
   no_tests<- if (getRversion()>="4.4.0") FALSE else NULL
   an<-anova(m0,m1,test=no_tests)
   dev<-an$Deviance[2]
-  if (integrate){
-    pdev<-pchisqsum(dev,rep(1,ncol(wX2)), a=eigen(Delta,only.values=TRUE,symmetric=TRUE)$values,
-                    lower.tail=FALSE,method="integration")
-  } else pdev<-NA
-  pdev1<-pchisq(dev*ncol(wX2)/tr(Delta),df=ncol(wX2),lower.tail=FALSE)
-  pdev2a<-pf(dev/tr(Delta), tr(Delta)^2/tr2(Delta), dfnull*tr(Delta)^2/tr2(Delta),
-             lower.tail=FALSE)
-  pdevsad<-pchisqsum(dev,rep(1,ncol(wX2)), a=eigen(Delta,only.values=TRUE)$values,
-                    lower.tail=FALSE,method="saddlepoint")
-  
-  pearson<-n*sum( (pi1-pi0)^2/pi0 )
-  if (integrate){
-    pearsonp<-pchisqsum(pearson, rep(1,ncol(wX2)), a=eigen(Delta,only.values=TRUE,symmetric=TRUE)$values,
-                        lower.tail=FALSE,method="integration")
-  } else pearsonp<-NA
-  prs1<-pchisq(pearson*ncol(wX2)/tr(Delta),df=ncol(wX2),lower.tail=FALSE)
-  prs2<-pchisq(pearson*ncol(wX2)/tr(Delta),df=tr(Delta)^2/tr2(Delta),lower.tail=FALSE)
-  prs2a<-pf(pearson/tr(Delta), ncol(wX2)*tr(Delta)^2/tr2(Delta),ncol(wX2)*dfnull*tr(Delta)^2/tr2(Delta),
-            lower.tail=FALSE)
-  pchisqsad<-pchisqsum(pearson, rep(1,ncol(wX2)), a=eigen(Delta,only.values=TRUE,symmetric=TRUE)$values,
-                        lower.tail=FALSE,method="saddlepoint")
-
-  rval<-list(an, dev=list(dev=dev, p=c(pdev,pdev1,pdev2a,pdevsad)),
-             score=list(chisq=pearson,p=c(pearsonp,prs1,prs2a,pchisqsad)),
-             integrate=integrate,a=eigen(Delta,only.values=TRUE,symmetric=TRUE)$values,p=ncol(wX2))
+  pearson<-n*sum((pi1-pi0)^2/pi0)
+  rval<-list(an, dev=list(dev=dev,p=pvalues(dev)),
+             score=list(chisq=pearson,p=pvalues(pearson)),
+             integrate=integrate,a=lambda,p=p)
   class(rval)<-"anova.svyloglin"
   rval
 }
