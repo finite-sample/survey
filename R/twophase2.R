@@ -493,12 +493,6 @@ svymean.twophase2<-function(x,design, na.rm=FALSE,deff=FALSE,...){
   return(average)
 }
 
-model.frame.twophase2<-function(formula,phase=2,...){
-  if (phase==1)
-    formula$phase1$full$variables
-  else 
-    formula$phase1$sample$variables
-}
 
 svyratio.twophase2<-function(numerator=formula, denominator, design, separate=FALSE,na.rm=FALSE,formula,...){
 
@@ -600,9 +594,6 @@ svyratio.twophase2<-function(numerator=formula, denominator, design, separate=FA
   x
 }
 
-dim.twophase2<-function(x,...){
-	dim(x$phase1$sample$variables)
-}
 
 degf.twophase2<-function(design,...) degf(design$phase2)
 
@@ -648,14 +639,6 @@ update.twophase2<-function(object,...){
   object 
 }
 
-subset.twophase2<-function(x,subset,...){
-  e <- substitute(subset)
-  r <- eval(e, x$phase1$sample$variables, parent.frame())
-  r <- r & !is.na(r) 
-  x<-x[r,]
-  x$call<-sys.call(-1)
-  x
-}
 
 
 calibrate.twophase2<-function(design, phase=2, formula, population,
@@ -718,61 +701,3 @@ calibrate.twophase2<-function(design, phase=2, formula, population,
 postStratify.twophase2<-function(design, ...) {
 	stop("postStratify not yet implemented for two-phase designs. Use calibrate()")
 }
-
-                             
-estWeights.twophase2<-function(data, formula=NULL, working.model=NULL,...){
-
-  if (!xor(is.null(formula), is.null(working.model)))
-    stop("Must specify one of formula, working.model")
-
-  certainty<-rep(FALSE,nrow(data$phase1$full$variables))
-  certainty[data$subset]<-data$phase2$fpc$popsize==data$phase2$fpc$sampsize
-
-  if (!is.null(formula)){
-    ff<-data$subset~rhs
-    ff[[3]]<-formula[[2]]
-    if(!attr(terms(ff),"intercept")) stop("formula must have an intercept")
-    
-    model<-glm(ff, data=data$phase1$full$variables, family=binomial(),
-               subset=!certainty, na.action=na.fail)
-  } else {
-    xx<-estfuns(working.model)
-    model<-glm(data$subset~xx,family=binomial(), subset=!certainty, na.action=na.fail)
-  }
-  fitp<-as.numeric(certainty[data$subset])
-  fitp[!certainty[data$subset]]<-fitted(model)[data$subset[!certainty]]
-  
-  g<- (1/fitp)/(1/data$phase2$prob)
-  
-  mm<-model.matrix(model)[data$subset[!certainty],,drop=FALSE]
-
-  if (any(certainty)){
-    mm1<-matrix(0,ncol=ncol(mm)+1,nrow=sum(data$subset))
-    mm1[,1]<-as.numeric(certainty[data$subset])
-    mm1[!certainty[data$subset],-1]<-mm
-        mm<-mm1
-  }
-  
-  whalf<-sqrt(1/data$phase2$prob)
-  
-  caldata<-list(qr=qr(mm*whalf), w=g*whalf, stage=0, index=NULL)
-  class(caldata) <- c("greg_calibration","gen_raking")
-  
-  data$phase2$prob<-fitp
-  data$usu<-data$usu/g
-  data$phase2$postStrata <- c(data$phase2$postStrata, list(caldata))
-    
-  if (length(data$phase1$sample$prob)==length(data$phase2$prob))
-    data$prob<-data$phase1$sample$prob*data$phase2$prob
-  else{
-    data$prob<-rep(Inf,length(data$phase1$sample$prob))
-    data$prob[subset]<-data$prob[subset]*data$phase2$prob
-  }
-  
-  data$call <- sys.call(-1)
-  
-  data
-  
-}
-
-

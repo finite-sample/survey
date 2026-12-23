@@ -546,10 +546,6 @@ svyratio.pps<-function(numerator=formula, denominator, design, separate=FALSE,na
   x
 }
 
-degf.pps<-function(design,...) {
-    inset <- weights(design, "sampling") != 0
-    length(unique(design$cluster[inset, 1])) - length(unique(design$strata[inset,1]))
-}
 
 
 
